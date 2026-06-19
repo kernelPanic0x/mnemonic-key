@@ -1,3 +1,5 @@
+use std::io;
+
 use anyhow::Context;
 use bip39::{Language, Mnemonic};
 use clap::{Parser, Subcommand};
@@ -18,12 +20,12 @@ enum Commands {
     /// Encode a raw hex seed into a BIP39 mnemonic phrase
     Encode {
         /// The raw hex seed (e.g., 40 or 64 hex characters)
-        hex: Box<str>,
+        hex: String,
     },
     /// Decode a BIP39 mnemonic phrase back into a hex seed
     Decode {
         /// The space-separated BIP39 mnemonic words (wrap in quotes)
-        words: Box<str>,
+        words: String,
     },
 }
 
@@ -40,21 +42,33 @@ fn decode(words: &str) -> anyhow::Result<Box<str>> {
     Ok(hex::encode(bin).into_boxed_str())
 }
 
+fn check_stdin(s: String) -> anyhow::Result<String> {
+    if s == "-" {
+        Ok(io::read_to_string(io::stdin())?)
+    } else {
+        Ok(s)
+    }
+}
+
 fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
         Commands::Encode { hex } => {
+            let hex = check_stdin(hex)?;
+
             let mnemonic = encode(hex.trim())?;
-            println!(
+            eprintln!(
                 "BIP39 Mnemonic Phrase ({} words):",
                 mnemonic.words().count()
             );
             println!("{}", mnemonic);
         }
         Commands::Decode { words } => {
+            let words = check_stdin(words)?;
+
             let hex_out = decode(words.trim())?;
-            println!("Recovered YubiKey Hex Key:");
+            eprintln!("Recovered YubiKey Hex Key:");
             println!("{}", hex_out);
         }
     }
