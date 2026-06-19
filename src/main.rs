@@ -34,12 +34,12 @@ fn encode(hex: &str) -> anyhow::Result<Mnemonic> {
     Mnemonic::from_entropy(&bin).context("Failed to generate BIP39 mnemonic from entropy")
 }
 
-fn decode(words: &str) -> anyhow::Result<Box<str>> {
+fn decode(words: &str) -> anyhow::Result<String> {
     let bin = Mnemonic::parse_in(Language::English, words)
         .context("Failed to parse BIP39 words")?
         .to_entropy();
 
-    Ok(hex::encode(bin).into_boxed_str())
+    Ok(hex::encode(bin))
 }
 
 fn check_stdin(s: String) -> anyhow::Result<String> {
